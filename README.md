@@ -2,6 +2,8 @@
 
 A Retrieval-Augmented Generation (RAG) system that answers questions about the 2025 sustainability reports of **Vale**, **Petrobras** and **Natura**, in Portuguese or English, with **citations to the exact report page**. It compares an open-source LLM running locally (**Qwen3-8B**) with an API model (**Claude Haiku**), reads **charts and tables** from page images, and is measured by an **evaluation pipeline with 114 manually verified questions**.
 
+It also includes a **claims checker** that finds the companies' environmental targets and tests whether the reports' own numbers support them ([see below](#claims-checker-do-the-numbers-support-the-targets)).
+
 | | Claude Haiku 5.5 | Qwen3-8B (local) |
 |---|---|---|
 | **Answer score** (106 answerable questions) | **0.915** | **0.816** |
@@ -124,13 +126,70 @@ Whole pages alone didn't help, because cutting the context to 5 pages dropped in
 
 ---
 
+## Claims checker: do the numbers support the targets?
+
+Asking questions answers *"What does the report say?"*. [`04_claims.ipynb`](04_claims.ipynb) asks a second question: *"Do the report's own numbers support it?"*
+
+```mermaid
+flowchart LR
+    P[Every page<br/>438 pages] --> X[Extract targets<br/>Claude, structured output]
+    X --> G[Quote and number<br/>checked on the page<br/>code]
+    G --> M[Merge copies,<br/>separate projects]
+    M --> R[Collect results,<br/>claims and caveats<br/>Claude + search]
+    R --> G2[Quote and number<br/>checked again<br/>code]
+    G2 --> J[Pace and verdict<br/>plain Python]
+    J --> H[Human review]
+```
+
+- **The LLM only reads; Python does the math.** Claude fills in a Pydantic form with each target and result. The pace and the verdict are calculated in code, with tests based on real numbers from the reports.
+- **Numbers need evidence.** Every number comes with a quote, and code checks that both are on the page. When the quote wasn't copied exactly but the number is there, the result is marked `number only` for manual checking.
+- **It reads every page** instead of searching, so a target can't be missed because of its search ranking.
+- **Pace** compares progress with a straight line from the base year to the deadline. Example: Vale's target is -33% in Scopes 1 and 2 by 2030 (base year 2017), so it needed -20.3% by 2025 and reports -25.3%: on pace.
+
+### What it found
+
+68 company-wide environmental targets in the three reports (goals of individual projects are counted separately):
+
+| Reached | Within a limit | On pace | Behind pace | Missed | Not enough information |
+|---|---|---|---|---|---|
+| 24 | 2 | 7 | 4 | 2 | 29 |
+
+"Reached" includes yearly internal limits as well as long-term targets. **29 of the 68 can't be judged from the report alone**, usually because it gives no base-year value or no current result.
+
+Some examples, all checked in the PDFs:
+
+- **Natura, Scope 3:** page 61 says emissions fell "by more than half" since 2020, and the table on page 72 says 40%. Neither page explains the difference (they may cover different emission categories).
+- **Vale, energy efficiency:** the target is a 5% improvement by 2030, and the indicator is 1.7% *worse* than in the base year (p. 17).
+- **Vale, Scopes 1 and 2:** on pace, but the report says the reduction came mainly from lower production (p. 17).
+- **Petrobras, process waste (found in the manual review, not by the notebook):** the report highlights that waste was below its internal limits for 2025 (p. 153). Against the public target of -30% by 2030, capped at 195 thousand tonnes (p. 151), the 292.4 thousand tonnes of 2025 suggest an *increase* of about 5% since 2021. The report attributes the rise from 2024 mainly to dredging sludge.
+
+### How good is it?
+
+| Test | Targets | Results |
+|---|---|---|
+| Development set: 22 targets from the verified questions | 22/22 found | 20/20 correct |
+| **Random sample: 20 other targets, checked by hand in the PDFs** | **20/20 correct** | **17/20 correct (85%)** |
+
+- **The random sample is the number to trust.** The development set was used to fix the notebook, so its perfect score is expected.
+- With 20 targets, the uncertainty is wide: roughly 64% to 95%.
+- Two of the 17 were first marked wrong and changed after the grading rule was clarified (a "result" is the current value, not proof that the target was reached). All the grades and comments are in [`evals/claims_review_1.csv`](evals/claims_review_1.csv).
+- The 3 errors: a result covering one of two required commodities, a 2025 value compared with a 2026 limit, and a result that could be estimated but was reported as missing. The first two led to new labels (`partial_result` and `next_period`), added **after** this test.
+
+### What it can't tell
+
+It checks whether a report is **consistent with itself**, not whether its numbers are **true**. The results are a starting point for reading the report, not an accusation or a rating of the companies. Two more levels are planned: comparing with older reports and the Brazilian GHG Protocol registry, and with independent data such as Ibama embargoes and satellite deforestation alerts.
+
+---
+
 ## Repository structure
 
 ```
 ├── 01_indexing.ipynb      PDFs → cleaned text → (optional) chart transcription → chunks → embeddings → ChromaDB
 ├── 02_ask.ipynb           Question answering with Qwen3-8B and/or Claude, with page citations
 ├── 03_evals.ipynb         Evaluation: 114 questions, LLM-as-a-judge, retrieval and citation metrics
+├── 04_claims.ipynb        Claims checker: environmental targets, results, pace and verdict
 ├── evals/
+│   ├── claims_review_1.csv  Manual review of 20 random targets from the claims checker
 │   ├── questions.csv      Test set with verified reference answers and pages
 │   └── results_*.csv      Per-question results of each evaluation run (answers, grades, judge reasons)
 ├── requirements.txt
@@ -145,8 +204,9 @@ The project was developed in **Google Colab** (free T4 GPU), with **Google Drive
 1. Download the three 2025 reports (links in `01_indexing.ipynb`) and save them as `natura_2025.pdf`, `petrobras_2025.pdf` and `vale_2025.pdf` in `MyDrive/esg-rag/data/pdfs/`.
 2. Add an Anthropic API key to Colab Secrets as `ANTHROPIC_API_KEY`. It is needed for Claude, the judge and the optional chart reading; Qwen alone runs without it.
 3. Run `01_indexing.ipynb` (with `USE_VISION = True` for chart reading), then `02_ask.ipynb` to ask questions, and `03_evals.ipynb` to evaluate.
+4. Run `04_claims.ipynb` for the claims checker. It only needs the database from step 3 with chart reading. Start with `TEST_MODE = True` (14 pages).
 
-**Costs:** Qwen is free. Claude Haiku costs about US$ 0.001–0.002 per answer; a full evaluation run (114 questions, both models, judge) costs about US$ 0.17. Chart reading is a one-time cost, estimated at US$ 0.20–0.45 for the three reports.
+**Costs:** Qwen is free. Claude Haiku costs about US$ 0.001–0.002 per answer; a full evaluation run (114 questions, both models, judge) costs about US$ 0.17. Chart reading is a one-time cost, estimated at US$ 0.20–0.45 for the three reports. The claims checker costs about US$ 0.35 for all pages, and answers are cached.
 
 ## Using other reports
 
@@ -163,30 +223,26 @@ Vale, Petrobras and Natura are **examples**. The pipeline isn't tied to these co
 The only references to the example companies outside the data are the download links in `01_indexing.ipynb`,
 the example questions in the notebooks, and an optional test setting (`VISION_ONLY_PAGES`).
 
-**From notebooks to a product:** the indexing step already works on any PDF that arrives in the folder, so the next step
-for scale is to wrap it in a service: a front end where users upload reports, a backend (e.g. FastAPI) that runs extraction,
-optional chart reading and embedding as a background job, and a persistent vector database instead of the copy in Drive.
-Questions would go through the same API, so new reports become searchable minutes after they are uploaded.
-
 ## Limitations
 
 - **The judge is Claude**, which may be slightly lenient with Claude's own answers. Grades were spot-checked by hand.
 - **114 questions is a small test set**, so differences of about 0.02 are within run-to-run noise. Only larger differences are treated as real.
 - **The image-page detector is broad:** all 237 Petrobras pages were flagged as visual (its page design has many vector shapes). Claude filters out pages without data, so this costs a little more but adds no noise to the index.
+- **The claims checker reads chart transcriptions**, so a misread chart would pass its page check. Its manual review was done by one person, and it measures whether the targets found are right, not whether some were missed.
 - The system covers **one year per company**. Questions about trends rely on the history each report includes.
 
 ## Next steps
 
+- **Claims checker, levels 2 and 3:** older reports and the GHG Protocol registry, then independent environmental data
 - **Hybrid search** (BM25 keyword search + embeddings) to recover exact terms and codes that embeddings miss
 - **Query rewriting** (e.g. adding a translation of the question in the report's language) for questions worded differently from the page
 - A **reranker** to improve the order of retrieved passages
 - **Prompt rules for smaller models:** explicit target comparison and number-format normalization
 - More companies and years, to test how retrieval scales
-- A **web interface and API** for uploading reports and asking questions, with indexing as a background job
 
 ## Tech stack
 
-Python · pymupdf4llm · sentence-transformers (BAAI/bge-m3) · ChromaDB · Ollama (Qwen3-8B) · Anthropic API (Claude Haiku 5.5, text and vision) · pandas · Google Colab · Google Drive
+Python · pymupdf4llm · sentence-transformers (BAAI/bge-m3) · ChromaDB · Pydantic · Ollama (Qwen3-8B) · Anthropic API (Claude Haiku 5.5, text and vision) · pandas · Google Colab · Google Drive
 
 ## Author
 

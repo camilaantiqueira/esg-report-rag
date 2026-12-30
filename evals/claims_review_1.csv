@@ -1,0 +1,21 @@
+﻿n,company,metric,target,target_year,target_pages,result,result_page,pace_in_that_version,target_ok,result_ok,comment
+1,natura,Recycled plastic content in packaging,at_least 25 %,,"18, 62",30.1,18,reached,yes,yes,
+2,natura,Volume of main commodities produced with regenerative practices,at_least 100 %,2030,76,85.8,76,pace_unknown,yes,no,Target requires two main commodities; the result covers only sugarcane ethanol (no figure for palm oil).
+3,natura,"Supplier communities, small farmers and key ingredients with ethical sourcing and regenerative practices",at_least 100 %,2030,76,24.1,76,pace_unknown,yes,yes,
+4,petrobras,Recovery and conservation of biomes (area),at_least 228 mil hectares,2030,128,579.0,125,reached,yes,yes,
+5,petrobras,Management of environmental protection areas (area),at_least 33 milhões de hectares,2030,128,,,no_result,yes,yes,
+6,petrobras,Freshwater withdrawal limit for operations and administrative activities,at_most 132500 megalitros,2025,147,112744.0,147,reached,yes,yes,
+7,petrobras,Hazardous solid process waste generated,at_most 140 mil toneladas,2025,153,92.0,153,reached,yes,yes,
+8,petrobras,Net zero emissions (ambition),at_most 0 not stated,2050,"2, 34, 56, 110",,,no_result,yes,yes,
+9,petrobras,Absolute operational total emissions reduction,reduce_by_pct 30 %,2030,"34, 58, 111",36.0,2,reached,yes,yes,
+10,petrobras,Routine flaring,at_most 0 milhões m3,2030,"34, 58, 111",100.0,117,pace_unknown,yes,yes,
+11,petrobras,Methane emissions intensity in upstream,at_most 0.2 tCH4/mil tHC,2030,"34, 58, 111, 116",0.23,116,on_pace,yes,yes,
+12,petrobras,Facilities with biodiversity action plans,at_least 100 %,2025,"38, 58, 128",100.0,128,reached,yes,yes,
+13,petrobras,Process solid waste generation,reduce_by_pct 30 %,2030,"38, 58, 151",,,no_result,yes,no,"The notebook found no result, but the report gives enough to estimate one: 292.4 kt in 2025 against a 2030 cap of 195 kt (-30% vs. 2021), i.e. about +5% since 2021."
+14,petrobras,"Oil and derivatives spill volume (VAZO), ambition",at_most 0 m³,2026,"55, 56, 60, 159",3.0,159,pace_unknown,yes,yes,"First marked ""no""; changed after clarifying that a result is the current value of the metric. Spills under 1 barrel are not counted in it."
+15,petrobras,Annual emissions,at_most 55 MM tCO₂e,2030,"56, 111",50.0,117,reached,yes,yes,"Correct value, but a ceiling that must hold until 2030 is not ""reached"" in 2025."
+16,petrobras,Waste sent to landfill,at_most 0 not stated,,57,,,no_result,yes,yes,
+17,petrobras,"Oil and derivatives spill volume (VAZO), limit",at_most 98 m³,2026,60,3.0,159,reached,yes,no,Compares the 2025 spill volume with the limit for 2026.
+18,vale,Net-zero GHG emissions,at_most 0 not stated,2050,"17, 37, 40, 50",,,no_result,yes,yes,
+19,vale,Nitrogen oxide emissions reduction,reduce_by_pct 10 %,2030,"18, 48",32.0,18,reached,yes,yes,
+20,vale,Share of Company operations in Minas Gerais using tailings dams,at_most 20 %,,51,30.0,51,pace_unknown,yes,yes,"First marked ""no""; changed after clarifying that a result is the current value, not an achievement."
